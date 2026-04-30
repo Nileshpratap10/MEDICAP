@@ -33,9 +33,18 @@ const chatRoutes = require('./routes/chat');
 app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);
 
-// Basic route for the root api check
-app.get('/api/status', (req, res) => {
-  res.json({ status: 'Curalink API is running...' });
+// Root route - helpful status page
+app.get('/', (req, res) => {
+  res.json({
+    message: 'Curalink API is running ✅',
+    version: '1.0.0',
+    endpoints: {
+      auth: '/api/auth/login | /api/auth/register',
+      chat: '/api/chat/session | /api/chat/message | /api/chat/history',
+      status: '/api/status'
+    },
+    frontend: process.env.FRONTEND_URL || 'Not configured'
+  });
 });
 
 // Serve frontend build assets when available (Safe approach)
@@ -46,9 +55,13 @@ if (fs.existsSync(frontendDistPath)) {
     res.sendFile(path.join(frontendDistPath, 'index.html'));
   });
 } else {
-  // Fallback for unhandled routes if frontend is not built
+  // Fallback - redirect to frontend if configured
   app.get('*all', (req, res) => {
-    res.status(404).json({ error: 'API route not found or Frontend not built' });
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (frontendUrl && req.path === '/') {
+      return res.redirect(frontendUrl);
+    }
+    res.status(404).json({ error: 'Route not found. See / for available API endpoints.' });
   });
 }
 
