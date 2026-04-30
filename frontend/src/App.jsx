@@ -1,14 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatInterface from './components/ChatInterface';
 import Sidebar from './components/Sidebar';
-import { Activity } from 'lucide-react';
+import Auth from './components/Auth';
+import { Activity, LogOut } from 'lucide-react';
 
-const API_BASE = 'http://localhost:5000/api/chat';
+const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
-function App() {
-  const [userId] = useState('user_' + Math.random().toString(36).substr(2, 9));
+// Add token to all requests
+axios.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+function MainApp() {
+  const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
+  const [userId] = useState(user?.id || 'guest');
   const [patientContext, setPatientContext] = useState({
     name: 'John Smith',
     disease: 'Parkinson’s disease',
@@ -19,15 +31,16 @@ function App() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (!user) return;
     const initSession = async () => {
       try {
-        await axios.post(`${API_BASE}/session`, { userId, patientContext });
+        await axios.post(`${API_BASE}/chat/session`, { userId, patientContext });
       } catch (err) {
         console.error('Session Init Error:', err);
       }
     };
     initSession();
-  }, [userId, patientContext]);
+  }, [userId, patientContext, user]);
 
   const sendMessage = async (text) => {
     setLoading(true);
@@ -35,17 +48,23 @@ function App() {
     setMessages(prev => [...prev, userMsg]);
 
     try {
-      const res = await axios.post(`${API_BASE}/message`, { userId, message: text });
+      const res = await axios.post(`${API_BASE}/chat/message`, { userId, message: text });
       setMessages(res.data.sessionMessages);
     } catch (err) {
       console.error('Chat Error:', err);
       setMessages(prev => [...prev, { 
         role: 'assistant', 
-        content: 'Error communicating with the research engine. Please check if the backend is running at http://localhost:5000.' 
+        content: 'Error communicating with the research engine. Please ensure the backend is reachable.' 
       }]);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
   };
 
   return (
@@ -80,6 +99,21 @@ function App() {
           </div>
           
           <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', marginRight: '1rem' }}>
+              <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{user?.name}</span>
+            </div>
+            <button 
+              onClick={handleLogout}
+              style={{ 
+                background: 'transparent', border: '1px solid var(--glass-border)', 
+                borderRadius: '8px', padding: '0.5rem', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center'
+              }}
+              title="Logout"
+            >
+              <LogOut size={16} color="var(--error)" />
+            </button>
+            <div style={{ width: '1px', height: '24px', background: 'var(--glass-border)' }}></div>
             <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
               <div className="status-dot" style={{ 
                 width: 8, height: 8, borderRadius: '50%', background: 'var(--success)',
@@ -98,6 +132,26 @@ function App() {
         />
       </main>
     </div>
+  );
+}
+
+function App() {
+  const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
+
+  return (
+    <Router>
+      <Routes>
+        <Route path="/login" element={
+          user ? <Navigate to="/" /> : <Auth type="login" onAuthSuccess={setUser} />
+        } />
+        <Route path="/register" element={
+          user ? <Navigate to="/" /> : <Auth type="register" onAuthSuccess={setUser} />
+        } />
+        <Route path="/" element={
+          user ? <MainApp /> : <Navigate to="/login" />
+        } />
+      </Routes>
+    </Router>
   );
 }
 

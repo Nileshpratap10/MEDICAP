@@ -8,6 +8,7 @@ const hfQuery = async (prompt) => {
     return null; // Signals we should use fallback
   }
 
+  console.log('Fetching from MODEL_URL:', MODEL_URL);
   const response = await fetch(MODEL_URL, {
     method: 'POST',
     headers: {

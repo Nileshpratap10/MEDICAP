@@ -3,9 +3,10 @@ const router = express.Router();
 const ChatSession = require('../models/ChatSession');
 const { getAggregatedResearch } = require('../services/retrievalService');
 const { expandQuery, generateResearchResponse } = require('../services/llmService');
+const auth = require('../middleware/auth');
 
 // Start a new session or get existing one
-router.post('/session', async (req, res) => {
+router.post('/session', auth, async (req, res) => {
   try {
     const { userId, patientContext } = req.body;
     let session = await ChatSession.findOne({ userId });
@@ -20,12 +21,13 @@ router.post('/session', async (req, res) => {
     await session.save();
     res.json(session);
   } catch (err) {
+    console.error('Session Error:', err);
     res.status(500).json({ error: err.message });
   }
 });
 
 // Post a message and get AI response
-router.post('/message', async (req, res) => {
+router.post('/message', auth, async (req, res) => {
   try {
     const { userId, message } = req.body;
     const session = await ChatSession.findOne({ userId });
@@ -67,7 +69,7 @@ router.post('/message', async (req, res) => {
   }
 });
 
-router.get('/history/:userId', async (req, res) => {
+router.get('/history/:userId', auth, async (req, res) => {
   try {
     const session = await ChatSession.findOne({ userId: req.params.userId });
     res.json(session || { messages: [] });
