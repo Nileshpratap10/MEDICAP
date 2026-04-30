@@ -32,17 +32,15 @@ const chatRoutes = require('./routes/chat');
 app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);
 
-// Serve frontend build assets when available
-if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, '../frontend/dist')));
-  app.get('*all', (req, res) => {
-    res.sendFile(path.join(__dirname, '../frontend/dist/index.html'));
-  });
-} else {
-  app.get('/', (req, res) => {
-    res.send('Curalink API is running...');
-  });
-}
+// Basic route for the root
+app.get('/', (req, res) => {
+  res.send('Curalink API is running...');
+});
+
+// Fallback for unhandled routes
+app.get('*all', (req, res) => {
+  res.status(404).json({ error: 'API route not found' });
+});
 
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
