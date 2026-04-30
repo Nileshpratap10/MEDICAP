@@ -6,9 +6,9 @@ import { Link } from 'react-router-dom';
 
 const Auth = ({ type, onAuthSuccess }) => {
   const [formData, setFormData] = useState({
-    name: 'Dr. Jane Smith',
-    email: 'researcher@curalink.ai',
-    password: 'securepassword123'
+    name: '',
+    email: '',
+    password: ''
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
