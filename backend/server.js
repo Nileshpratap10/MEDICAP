@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 require('dotenv').config();
 
 const app = express();
@@ -32,15 +33,24 @@ const chatRoutes = require('./routes/chat');
 app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);
 
-// Basic route for the root
-app.get('/', (req, res) => {
-  res.send('Curalink API is running...');
+// Basic route for the root api check
+app.get('/api/status', (req, res) => {
+  res.json({ status: 'Curalink API is running...' });
 });
 
-// Fallback for unhandled routes
-app.get('*all', (req, res) => {
-  res.status(404).json({ error: 'API route not found' });
-});
+// Serve frontend build assets when available (Safe approach)
+const frontendDistPath = path.join(__dirname, '../frontend/dist');
+if (fs.existsSync(frontendDistPath)) {
+  app.use(express.static(frontendDistPath));
+  app.get('*all', (req, res) => {
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+} else {
+  // Fallback for unhandled routes if frontend is not built
+  app.get('*all', (req, res) => {
+    res.status(404).json({ error: 'API route not found or Frontend not built' });
+  });
+}
 
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);

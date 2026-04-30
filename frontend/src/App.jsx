@@ -19,7 +19,10 @@ axios.interceptors.request.use((config) => {
 });
 
 function MainApp() {
-  const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem('user');
+    return (saved && saved !== 'undefined') ? JSON.parse(saved) : null;
+  });
   const [userId] = useState(user?.id || 'guest');
   const [patientContext, setPatientContext] = useState({
     name: 'John Smith',

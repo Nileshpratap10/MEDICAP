@@ -23,7 +23,8 @@ const Auth = ({ type, onAuthSuccess }) => {
     setError('');
 
     try {
-      const endpoint = type === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+      const endpoint = type === 'login' ? `${API_BASE}/auth/login` : `${API_BASE}/auth/register`;
       const res = await axios.post(endpoint, formData);
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
